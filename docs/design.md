@@ -57,7 +57,7 @@ Qual provedor usar é decidido em `integrations/ai/factory.py` a partir do `.env
 - Marcador de encaminhamento: a IA escreve `[ENCAMINHAR]`; `services/handoff.py` remove e decide.
   Se a IA falhar (timeout, erro), o bot também encaminha.
 - Histórico: últimas `HISTORY_LIMIT` (10) mensagens, juntando seguidas do mesmo autor.
-- Fase 1: uma casa só (`DEFAULT_HOUSE_ID`). Na Fase 2 a casa vem da hospedagem ativa (ver abaixo).
+- A casa vem da hospedagem ativa do hóspede. `DEFAULT_HOUSE_ID` só é usado no `chat_terminal`.
 - A anfitriã reativa o bot enviando `#retomar <número>` do `HOST_WHATSAPP` para o número do bot.
 - `guest_support` recebe a função `send(phone, text)`: terminal, testes e WhatsApp usam o mesmo fluxo.
 - O bot fala como atendente da equipe: em vez de dizer que não sabe, diz que vai verificar. Não se
@@ -102,7 +102,9 @@ Tabela `hospedagens`: telefone, nome, casa, check-in, check-out, situação (`at
    Sim → a próxima pergunta vai para a mesma casa. Não, ou nova pergunta digitada sem tocar no botão →
    a próxima dúvida mostra a lista de novo.
 - Com 1 hospedagem ativa nada disso aparece.
-- Estado na tabela `conversations`: casa escolhida, pergunta pendente e etapa do menu.
+- Estado na tabela `conversations`: etapa do menu e casa escolhida. A pergunta pendente não precisa
+  ser guardada: ela já está no histórico e a IA a vê junto com a casa escolhida.
+- Com 2+ hospedagens ativas a IA não lê horários da conversa; a anfitriã usa `#checkin`.
 
 ### Horários de check-in e check-out
 - A IA olha mensagens do hóspede e da anfitriã (ecos) que contenham data ou hora (filtro simples antes,
@@ -150,6 +152,28 @@ Tabela `hospedagens`: telefone, nome, casa, check-in, check-out, situação (`at
   e mantém os últimos 30 dias. Credenciais só no `.env`.
 - Testar a restauração antes de publicar. Guardar o `.env` num gerenciador de senhas.
 
+### Outras decisões (04/12/2026)
+- **Áudio, foto, figurinha, vídeo, documento, contato do hóspede:** o bot responde "Só um minuto, vou
+  verificar..." e pausa o contato, avisando a anfitriã (a IA só lê texto).
+- **Check-out esquecido:** a hospedagem encerra sozinha 2 dias depois da data de check-out
+  (`AUTO_CLOSE_DAYS`), sem agradecimento. Sem data de check-out ela não encerra sozinha.
+- **Idioma:** o bot responde no idioma do hóspede. Modelos (lembretes etc.) saem em português.
+- **Apresentação e agradecimento:** modelos cordiais que citam só o nome do hóspede. Textos em
+  `docs/templates.md`.
+- **Lembretes:** 4h e 1h antes do check-in e do check-out, no fuso `TIMEZONE` (Brasília).
+- **Comandos:** só `HOST_WHATSAPP`.
+- **Lembrete que falhou** não é reenviado (evita lembrete atrasado); fica no log.
+
+### Como funciona por dentro
+- `services/guest_support.py` decide quem é atendido; `services/host_commands.py` trata comandos e
+  menus da anfitriã; `services/scheduling.py` cuida de horários, lembretes e encerramento.
+- Os ids das opções de lista/botão carregam os dados (`cad:<tel>:<casa>:<nome>`, `fim:<id>`,
+  `hor:<id>:<tipo>:<horário>`), então nada fica guardado entre a pergunta e o toque.
+- Os lembretes rodam numa thread do próprio app, a cada minuto. Rodar com **um processo só**.
+- Aviso à anfitriã: texto/botões se ela falou com o bot nas últimas ~24h; senão, o modelo
+  `aviso_anfitria` com o comando equivalente escrito no texto.
+
 ## Pendente
-- Depois de escolher a casa, responder a pergunta pendente (decidido acima) ou pedir que ele pergunte.
+- Aprovar os modelos de `docs/templates.md` na Meta.
+- Testar com o número de teste gratuito da Cloud API (sem coexistência) e depois com a coexistência.
 - Escolher o parceiro da Meta para a coexistência e confirmar que ela funciona no Brasil.
