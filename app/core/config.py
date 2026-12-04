@@ -25,11 +25,15 @@ class Settings(BaseSettings):
     whatsapp_phone_number_id: str = ""
     whatsapp_verify_token: str = ""
     whatsapp_app_secret: str = ""
+    whatsapp_api_version: str = "v26.0"
+    whatsapp_timeout_seconds: float = 10
+    template_language: str = "pt_BR"
 
     # Negócio
     host_whatsapp: str = ""
-    # shortcut: uma casa para todos os hóspedes; usar conversations.house_id ao ter várias casas
-    default_house_id: str = "example-house"
+    timezone: str = "America/Sao_Paulo"
+    auto_close_days: int = 2  # encerra sozinha N dias depois do check-out, sem agradecimento
+    default_house_id: str = "example-house"  # só o chat_terminal usa (hóspede de teste)
 
     # App
     database_path: Path = Path("data/chatbot.db")

@@ -14,6 +14,7 @@ dependencies = [
     "google-genai>=3.7",        # provedor Gemini (testes)
     "httpx2>=2.0",              # HTTP usado pelo google-genai (erros de rede)
     "anthropic>=0.60",          # provedor Claude (produção)
+    "tzdata",                   # fuso America/Sao_Paulo no Windows (zoneinfo não traz a base)
 ]
 
 [project.optional-dependencies]
